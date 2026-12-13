@@ -1,0 +1,15 @@
+{
+  "user": { "id": "u_3f9a1c2b", "name": "Joost" },
+  "token": {
+    "id": "t_8d2e4f6a1b3c",
+    "name": "Home Assistant",
+    "scopes": {
+      "workouts": "view",
+      "plans": "off",
+      "bodyweight": "view",
+      "measurements": "off",
+      "notes": "off"
+    },
+    "exp": 1789689600000
+  }
+}

@@ -1,0 +1,106 @@
+# serializer version: 1
+# name: test_get_profile
+  dict({
+    'rev': 42,
+    'state': dict({
+      'bodyweight': list([
+        dict({
+          'date': datetime.date(2026, 12, 1),
+          'weight': 81.2,
+        }),
+        dict({
+          'date': datetime.date(2026, 12, 8),
+          'weight': 80.4,
+        }),
+        dict({
+          'date': datetime.date(2026, 12, 12),
+          'weight': 80.1,
+        }),
+        dict({
+          'date': datetime.date(2999, 1, 1),
+          'weight': 70.0,
+        }),
+      ]),
+      'target_weight': 78.5,
+      'unit': <WeightUnit.KILOGRAMS: 'kg'>,
+      'workouts': list([
+        dict({
+          'date': datetime.date(2026, 12, 6),
+          'end': datetime.datetime(2026, 12, 6, 10, 5, tzinfo=datetime.timezone.utc),
+          'name': 'Pull',
+          'personal_records': list([
+          ]),
+          'routine_id': 'r_pull',
+          'start': datetime.datetime(2026, 12, 6, 9, 0, tzinfo=datetime.timezone.utc),
+          'volume': 8120.0,
+          'workout_id': 'w_a1',
+        }),
+        dict({
+          'date': datetime.date(2026, 12, 10),
+          'end': datetime.datetime(2026, 12, 10, 10, 5, tzinfo=datetime.timezone.utc),
+          'name': 'Push',
+          'personal_records': list([
+            '0025',
+          ]),
+          'routine_id': 'r_push',
+          'start': datetime.datetime(2026, 12, 10, 9, 0, tzinfo=datetime.timezone.utc),
+          'volume': 9450.5,
+          'workout_id': 'w_a2',
+        }),
+        dict({
+          'date': datetime.date(2026, 12, 10),
+          'end': datetime.datetime(2026, 12, 10, 18, 50, tzinfo=datetime.timezone.utc),
+          'name': 'Evening run',
+          'personal_records': list([
+          ]),
+          'routine_id': None,
+          'start': datetime.datetime(2026, 12, 10, 18, 20, tzinfo=datetime.timezone.utc),
+          'volume': None,
+          'workout_id': 'w_a3',
+        }),
+        dict({
+          'date': datetime.date(2026, 11, 20),
+          'end': None,
+          'name': None,
+          'personal_records': list([
+          ]),
+          'routine_id': None,
+          'start': None,
+          'volume': None,
+          'workout_id': 'w_a4',
+        }),
+        dict({
+          'date': datetime.date(2999, 1, 1),
+          'end': None,
+          'name': None,
+          'personal_records': list([
+          ]),
+          'routine_id': None,
+          'start': None,
+          'volume': None,
+          'workout_id': 'w_future',
+        }),
+      ]),
+    }),
+  })
+# ---
+# name: test_get_token_info
+  dict({
+    'token': dict({
+      'expires': datetime.datetime(2026, 9, 18, 0, 0, tzinfo=datetime.timezone.utc),
+      'name': 'Home Assistant',
+      'scopes': dict({
+        'bodyweight': <ScopeLevel.VIEW: 'view'>,
+        'measurements': <ScopeLevel.OFF: 'off'>,
+        'notes': <ScopeLevel.OFF: 'off'>,
+        'plans': <ScopeLevel.OFF: 'off'>,
+        'workouts': <ScopeLevel.VIEW: 'view'>,
+      }),
+      'token_id': 't_8d2e4f6a1b3c',
+    }),
+    'user': dict({
+      'name': 'Joost',
+      'user_id': 'u_3f9a1c2b',
+    }),
+  })
+# ---
