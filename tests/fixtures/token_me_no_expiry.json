@@ -1,0 +1,9 @@
+{
+  "user": { "id": "u_3f9a1c2b", "name": "" },
+  "token": {
+    "id": "t_8d2e4f6a1b3c",
+    "name": "Home Assistant",
+    "scopes": { "workouts": "view", "plans": "off", "bodyweight": "off", "measurements": "off", "notes": "off" },
+    "exp": null
+  }
+}
