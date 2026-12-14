@@ -15,3 +15,11 @@ class OpenGymAuthenticationError(OpenGymError):
 
 class OpenGymRateLimitError(OpenGymError):
     """The API token used its request budget."""
+
+
+class OpenGymScopeError(OpenGymError):
+    """The API token may not change this data."""
+
+
+class OpenGymConflictError(OpenGymError):
+    """The profile changed between the read and the write."""

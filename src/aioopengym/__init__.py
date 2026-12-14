@@ -2,9 +2,11 @@
 
 from .exceptions import (
     OpenGymAuthenticationError,
+    OpenGymConflictError,
     OpenGymConnectionError,
     OpenGymError,
     OpenGymRateLimitError,
+    OpenGymScopeError,
 )
 from .models import (
     Profile,
@@ -23,9 +25,11 @@ from .opengym import OpenGymClient
 __all__ = [
     "OpenGymAuthenticationError",
     "OpenGymClient",
+    "OpenGymConflictError",
     "OpenGymConnectionError",
     "OpenGymError",
     "OpenGymRateLimitError",
+    "OpenGymScopeError",
     "Profile",
     "ProfileResponse",
     "ScopeLevel",

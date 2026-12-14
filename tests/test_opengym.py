@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
-from aiohttp.hdrs import METH_GET
+from aiohttp.hdrs import METH_GET, METH_PUT
 from aiointercept import aiointercept
 import pytest
 
 from aioopengym import (
     OpenGymAuthenticationError,
     OpenGymClient,
+    OpenGymConflictError,
     OpenGymConnectionError,
     OpenGymError,
     OpenGymRateLimitError,
+    OpenGymScopeError,
     Profile,
     ProfileResponse,
     Workout,
@@ -142,6 +144,80 @@ async def test_invalid_body(
     responses.get(f"{URL}me", status=200, body=body)
     with pytest.raises(OpenGymError):
         await client.get_token_info()
+
+
+def _puts(responses: aiointercept) -> list[Any]:
+    return [
+        request
+        for (method, _url), requests in responses.requests.items()
+        if method == METH_PUT
+        for request in requests
+    ]
+
+
+async def test_add_weight(responses: aiointercept, client: OpenGymClient) -> None:
+    """Test that a weigh-in writes only the weigh-ins over the read revision."""
+    responses.get(f"{URL}data", status=200, body=load_fixture("profile.json"))
+    responses.put(f"{URL}data", status=200, body='{"ok": true, "rev": 43}')
+    when = datetime(2026, 12, 13, 7, 30, tzinfo=UTC)
+    await client.add_weight(79.8, when)
+    (call,) = _puts(responses)
+    body = call.kwargs["json"]
+    assert body["baseRev"] == 42
+    assert body["baseWid"] == "w_19ab"
+    assert list(body["state"]) == ["bodyweight"]
+    day = next(d for d in body["state"]["bodyweight"] if d["d"] == "2026-12-13")
+    assert day["w"] == 79.8
+    assert day["ins"][0]["at"] == "07:30"
+
+
+async def test_add_weight_retries_conflict(
+    responses: aiointercept, client: OpenGymClient
+) -> None:
+    """Test that a write over a moved revision reads again and retries once."""
+    responses.get(
+        f"{URL}data", status=200, body=load_fixture("profile_minimal.json"), repeat=2
+    )
+    responses.put(f"{URL}data", status=409, body='{"error": "conflict"}')
+    responses.put(f"{URL}data", status=200, body='{"ok": true}')
+    await client.add_weight(80, datetime(2026, 12, 13, 7, 30, tzinfo=UTC))
+    assert len(_puts(responses)) == 2
+
+
+async def test_add_weight_conflict_twice(
+    responses: aiointercept, client: OpenGymClient
+) -> None:
+    """Test that a second conflict raises."""
+    responses.get(
+        f"{URL}data", status=200, body=load_fixture("profile_minimal.json"), repeat=2
+    )
+    responses.put(f"{URL}data", status=409, body='{"error": "conflict"}', repeat=2)
+    with pytest.raises(OpenGymConflictError):
+        await client.add_weight(80, datetime(2026, 12, 13, 7, 30, tzinfo=UTC))
+
+
+async def test_add_weight_scope(responses: aiointercept, client: OpenGymClient) -> None:
+    """Test a token that may only see body weight."""
+    responses.get(f"{URL}data", status=200, body=load_fixture("profile_minimal.json"))
+    responses.put(f"{URL}data", status=403, body='{"code": "scope"}')
+    with pytest.raises(OpenGymScopeError):
+        await client.add_weight(80, datetime(2026, 12, 13, 7, 30, tzinfo=UTC))
+
+
+@pytest.mark.parametrize("body", ['{"state": null, "rev": 0}', "[]"])
+async def test_add_weight_not_synced(
+    responses: aiointercept, client: OpenGymClient, body: str
+) -> None:
+    """Test a profile that no device synced yet."""
+    responses.get(f"{URL}data", status=200, body=body)
+    with pytest.raises(OpenGymError, match="synced"):
+        await client.add_weight(80, datetime(2026, 12, 13, 7, 30, tzinfo=UTC))
+
+
+async def test_add_weight_needs_time_zone(client: OpenGymClient) -> None:
+    """Test that a moment without a time zone is refused."""
+    with pytest.raises(ValueError, match="time zone"):
+        await client.add_weight(80, datetime(2026, 12, 13, 7, 30))  # noqa: DTZ001
 
 
 def _profile() -> Profile:
