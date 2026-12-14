@@ -13,9 +13,11 @@ Asynchronous Python client for [openGym](https://github.com/DuarteSantos8/openGy
 
 ## About
 
-This package reads a profile from an openGym server with a scoped API token. It gives the body weight, the goal weight and the finished workouts.
+This package reads a profile from an openGym server with a scoped API token. It gives the body weight, the goal weight and the finished workouts. It can also log a weigh-in.
 
 Make a token in openGym under **Settings → Integrations → API tokens**. Give it **See** for the categories you want to read. The server must run with API tokens on, which is the default.
+
+A weigh-in follows the rules of the openGym app: a day holds several readings, a reading at the same time on the same day is corrected, and the day's value follows the "Daily value" setting of the profile. The client writes only the weigh-ins, over the revision it read, and retries once when another device wrote in between.
 
 ## Installation
 
@@ -27,6 +29,7 @@ pip install aioopengym
 
 ```python
 import asyncio
+from datetime import datetime
 
 from aioopengym import OpenGymClient
 
@@ -41,6 +44,10 @@ async def main() -> None:
             print(response.state.latest_weight())
             print(response.state.last_workout())
             print(response.state.workout_count(7))
+
+        # Needs "Change directly" for body weight. The weight is in the
+        # unit of the profile, the moment in local time with a time zone.
+        await client.add_weight(80.4, datetime.now().astimezone())
 
 
 asyncio.run(main())
