@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from aiohttp.hdrs import METH_GET
@@ -172,6 +173,73 @@ def test_workout_count() -> None:
     assert profile.workout_count(7, TODAY) == 2
     assert profile.workout_count(8, TODAY) == 3
     assert profile.workout_count(30, TODAY) == 4
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        (date(2026, 12, 14), ["r_push"]),
+        (date(2026, 12, 15), []),
+        (date(2026, 12, 16), []),
+        (date(2026, 12, 17), ["r_pull"]),
+        (date(2026, 12, 18), ["r_push", "r_pull"]),
+        (date(2026, 12, 19), []),
+        (date(2026, 12, 21), ["r_push"]),
+    ],
+    ids=["weekday", "no_plan", "rest", "override", "combined", "bad", "next_week"],
+)
+def test_planned_routines(day: date, expected: list[str]) -> None:
+    """Test the plan of a day: overrides first, then the weekday plan."""
+    routines = _profile().planned_routines(day)
+    assert routines is not None
+    assert [routine.routine_id for routine in routines] == expected
+
+
+@pytest.mark.parametrize(
+    ("queue", "follows"),
+    [
+        ({"ids": ["r_push"], "startsOn": "2026-12-14"}, True),
+        ({"ids": ["r_gone"]}, False),
+        ({"ids": ["r_push"], "strict": True}, False),
+        ({"ids": ["r_push"], "strict": True, "since": 1}, True),
+        ({"label": "no ids"}, False),
+    ],
+)
+def test_follows_queue(queue: dict[str, Any], follows: bool) -> None:  # noqa: FBT001
+    """Test that the plan is unknown when a queue decides it."""
+    profile = replace(_profile(), queue=queue)
+    assert profile.follows_queue is follows
+    planned = profile.planned_routines(date(2026, 12, 14))
+    assert (planned is None) is follows
+
+
+def test_plan_unknown_without_scope() -> None:
+    """Test that the plan is unknown when the token may not read it."""
+    assert Profile().planned_routines(date(2026, 12, 14)) is None
+
+
+@pytest.mark.parametrize(
+    ("week_start", "first"),
+    [
+        (1, date(2026, 12, 7)),
+        (0, date(2026, 12, 13)),
+        (6, date(2026, 12, 12)),
+        (3, date(2026, 12, 7)),
+    ],
+    ids=["monday", "sunday", "saturday", "unknown_is_monday"],
+)
+def test_start_of_week(week_start: int, first: date) -> None:
+    """Test the first day of the week of Sunday 13 December 2026."""
+    profile = replace(_profile(), week_start=week_start)
+    assert profile.start_of_week(TODAY) == first
+
+
+def test_workouts_this_week() -> None:
+    """Test the workouts from Monday up to today."""
+    workouts = _profile().workouts_this_week(TODAY)
+    assert [w.workout_id for w in workouts] == ["w_a2", "w_a3"]
+    assert Profile().workouts_this_week() == []
+    assert Profile().start_of_week() <= date.today()  # noqa: DTZ011
 
 
 def test_workout_without_times() -> None:

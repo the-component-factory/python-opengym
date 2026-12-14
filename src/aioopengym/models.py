@@ -132,6 +132,26 @@ class Workout(DataClassORJSONMixin):
 
 
 @dataclass
+class Routine(DataClassORJSONMixin):
+    """A routine of the plan."""
+
+    routine_id: str = field(metadata=field_options(alias="id"))
+    name: str = ""
+
+
+# The weekday numbers of openGym are those of JavaScript: 0 is Sunday.
+SUNDAY = 0
+MONDAY = 1
+SATURDAY = 6
+REST = "rest"
+
+
+def _weekday(day: date) -> int:
+    """Return the openGym weekday number of a date."""
+    return (day.weekday() + 1) % 7
+
+
+@dataclass
 class Profile(DataClassORJSONMixin):
     """The part of a profile that an API token may read.
 
@@ -144,6 +164,15 @@ class Profile(DataClassORJSONMixin):
         default=None, metadata=field_options(alias="targetW")
     )
     workouts: list[Workout] | None = None
+    week_start: int = field(default=MONDAY, metadata=field_options(alias="weekStart"))
+    routines: list[Routine] | None = None
+    # The routine IDs of each weekday, keyed by the openGym weekday number.
+    week: dict[str, list[str]] | None = None
+    # A routine ID or "rest" for a date, which replaces the weekday plan.
+    day_plan: dict[str, str] | None = field(
+        default=None, metadata=field_options(alias="dayPlan")
+    )
+    queue: dict[str, Any] | None = None
 
     @classmethod
     def __pre_deserialize__(cls, d: dict[Any, Any]) -> dict[Any, Any]:
@@ -159,6 +188,21 @@ class Profile(DataClassORJSONMixin):
                     for row in rows
                     if isinstance(row, dict) and all(row.get(k) for k in required)
                 ]
+        if isinstance(routines := d.get("routines"), list):
+            d["routines"] = [
+                row for row in routines if isinstance(row, dict) and row.get("id")
+            ]
+        if isinstance(week := d.get("week"), dict):
+            # Older app versions store one routine ID instead of a list.
+            d["week"] = {
+                day: [ids] if isinstance(ids, str) else ids
+                for day, ids in week.items()
+                if isinstance(ids, (str, list))
+            }
+        if isinstance(day_plan := d.get("dayPlan"), dict):
+            d["dayPlan"] = {
+                day: value for day, value in day_plan.items() if isinstance(value, str)
+            }
         return d
 
     def latest_weight(self, today: date | None = None) -> WeightEntry | None:
@@ -188,6 +232,57 @@ class Profile(DataClassORJSONMixin):
         today = today or date.today()  # noqa: DTZ011
         first = today - timedelta(days=days - 1)
         return sum(1 for w in self.workouts or [] if first <= w.date <= today)
+
+    @property
+    def follows_queue(self) -> bool:
+        """Return whether a coach week or a rotation decides the plan.
+
+        The order of the sessions in a queue depends on the workouts done so
+        far, so this client does not resolve the plan of such a profile.
+        """
+        if not isinstance(self.queue, dict) or not isinstance(
+            ids := self.queue.get("ids"), list
+        ):
+            return False
+        # openGym ignores a strict queue without a start time.
+        if self.queue.get("strict") is True and not (self.queue.get("since") or 0) > 0:
+            return False
+        routine_ids = {routine.routine_id for routine in self.routines or []}
+        return any(routine_id in routine_ids for routine_id in ids)
+
+    def planned_routines(self, day: date) -> list[Routine] | None:
+        """Return the routines planned for a day.
+
+        An empty list is a rest day. None means that the plan is unknown: the
+        token may not read the plan, or a queue decides it.
+        """
+        if self.routines is None or self.week is None or self.follows_queue:
+            return None
+        by_id = {routine.routine_id: routine for routine in self.routines}
+        override = (self.day_plan or {}).get(day.isoformat())
+        if override == REST:
+            return []
+        if override in by_id:
+            return [by_id[override]]
+        return [
+            by_id[routine_id]
+            for routine_id in self.week.get(str(_weekday(day)), [])
+            if routine_id in by_id
+        ]
+
+    def start_of_week(self, today: date | None = None) -> date:
+        """Return the first day of the week of today, by the week start setting."""
+        today = today or date.today()  # noqa: DTZ011
+        week_start = (
+            self.week_start if self.week_start in (SUNDAY, SATURDAY) else MONDAY
+        )
+        return today - timedelta(days=(_weekday(today) - week_start) % 7)
+
+    def workouts_this_week(self, today: date | None = None) -> list[Workout]:
+        """Return the workouts from the start of the week up to today."""
+        today = today or date.today()  # noqa: DTZ011
+        first = self.start_of_week(today)
+        return [w for w in self.workouts or [] if first <= w.date <= today]
 
 
 @dataclass
