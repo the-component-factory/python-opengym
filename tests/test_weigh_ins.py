@@ -50,7 +50,8 @@ def test_input_is_not_changed() -> None:
     assert days == copy
 
 
-def test_helpers() -> None:
+# The helpers are private. The public method does not reach these edge cases.
+def test_helpers() -> None:  # pylint: disable=protected-access
     """Test the edge cases of the small helpers."""
     assert _weigh_ins._num("x") == 0
     assert _weigh_ins._num(None) == 0
