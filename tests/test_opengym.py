@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -18,6 +18,7 @@ from aioopengym import (
     OpenGymRateLimitError,
     Profile,
     ProfileResponse,
+    Workout,
 )
 
 from . import load_fixture
@@ -178,6 +179,13 @@ def test_workout_without_times() -> None:
     workout = next(w for w in _profile().workouts or [] if w.workout_id == "w_a4")
     assert workout.duration is None
     assert workout.volume is None
+
+
+def test_workout_without_duration() -> None:
+    """Test that an imported workout with the same start and end has no duration."""
+    moment = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
+    workout = Workout(date=date(2026, 12, 13), start=moment, end=moment)
+    assert workout.duration is None
 
 
 def test_profile_serializes_timestamps() -> None:

@@ -121,8 +121,12 @@ class Workout(DataClassORJSONMixin):
 
     @property
     def duration(self) -> timedelta | None:
-        """Return the time between the start and the end of the workout."""
-        if self.start is None or self.end is None:
+        """Return the time between the start and the end of the workout.
+
+        An imported workout without a duration has the same start and end.
+        Its duration is unknown, not zero.
+        """
+        if self.start is None or self.end is None or self.end <= self.start:
             return None
         return self.end - self.start
 
