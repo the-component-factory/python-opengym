@@ -21,8 +21,37 @@
           'weight': 70.0,
         }),
       ]),
+      'day_plan': dict({
+        '2026-12-16': 'rest',
+        '2026-12-17': 'r_pull',
+      }),
+      'queue': None,
+      'routines': list([
+        dict({
+          'name': 'Push',
+          'routine_id': 'r_push',
+        }),
+        dict({
+          'name': 'Pull',
+          'routine_id': 'r_pull',
+        }),
+      ]),
       'target_weight': 78.5,
       'unit': <WeightUnit.KILOGRAMS: 'kg'>,
+      'week': dict({
+        '1': list([
+          'r_push',
+        ]),
+        '3': list([
+          'r_pull',
+        ]),
+        '5': list([
+          'r_push',
+          'r_pull',
+          'r_gone',
+        ]),
+      }),
+      'week_start': 1,
       'workouts': list([
         dict({
           'date': datetime.date(2026, 12, 6),

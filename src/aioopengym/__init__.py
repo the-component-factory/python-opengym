@@ -9,6 +9,7 @@ from .exceptions import (
 from .models import (
     Profile,
     ProfileResponse,
+    Routine,
     ScopeLevel,
     Token,
     TokenInfo,
@@ -28,6 +29,7 @@ __all__ = [
     "OpenGymRateLimitError",
     "Profile",
     "ProfileResponse",
+    "Routine",
     "ScopeLevel",
     "Token",
     "TokenInfo",
